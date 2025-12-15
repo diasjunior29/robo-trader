@@ -17,7 +17,7 @@ app.use(express.json());
 app.use(express.static('public'));
 
 // Pega a chave do ambiente (Render) ou usa uma local de fallback
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "AIzaSyCCw30Xl2qqeMbT13Cb26jvWKN8KQZYlso"; 
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
 
 // =========================================================
@@ -341,4 +341,5 @@ setInterval(cicloScanner, 10000);
 
 // Iniciar Servidor (Porta dinâmica para Render)
 const PORT = process.env.PORT || 3000;
+
 app.listen(PORT, () => console.log(`🔥 SERVER CLOUD ONLINE NA PORTA ${PORT}`));
