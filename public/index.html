@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini AI Terminal Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-app: #09090b;
+            --bg-card: #121214;
+            --border: #27272a;
+            --text-primary: #e4e4e7;
+            --text-muted: #a1a1aa;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-blue: #3b82f6;
+            --accent-purple: #a855f7;
+            --accent-yellow: #eab308;
+            --glow-green: rgba(34, 197, 94, 0.15);
+            --glow-red: rgba(239, 68, 68, 0.15);
+        }
+
+        body { 
+            font-family: 'JetBrains Mono', monospace; 
+            background-color: var(--bg-app); 
+            color: var(--text-primary); 
+            margin: 0; padding: 20px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container { max-width: 1400px; margin: auto; }
+
+        /* HEADER & CONTROLS */
+        header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 20px;
+            flex-wrap: wrap; gap: 15px;
+        }
+        h1 { font-size: 1.4rem; margin: 0; display: flex; align-items: center; gap: 10px; }
+        .logo-icon { color: var(--accent-blue); }
+
+        .control-bar {
+            display: flex; gap: 15px; align-items: center; background: #18181b;
+            padding: 8px 15px; border-radius: 8px; border: 1px solid var(--border);
+        }
+
+        /* ALAVANCAGEM SELECTOR */
+        .lev-group { display: flex; align-items: center; gap: 8px; border-right: 1px solid var(--border); padding-right: 15px; }
+        .lev-select {
+            background: #000; color: #fff; border: 1px solid var(--border);
+            padding: 4px 8px; border-radius: 4px; font-family: inherit; cursor: pointer;
+        }
+        .btn-apply {
+            background: var(--accent-blue); color: white; border: none;
+            padding: 4px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.75rem;
+        }
+        .btn-apply:hover { filter: brightness(1.1); }
+        .lev-badge {
+            font-size: 0.75rem; background: rgba(234, 179, 8, 0.1); color: var(--accent-yellow);
+            padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(234, 179, 8, 0.3);
+        }
+
+        /* AI BUTTON */
+        .btn-ai {
+            background: linear-gradient(135deg, #6366f1, #a855f7); color: white; border: none;
+            padding: 5px 12px; border-radius: 4px; font-weight: bold; cursor: pointer;
+            display: flex; align-items: center; gap: 6px; font-size: 0.8rem;
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.3); transition: all 0.2s;
+        }
+        .btn-ai:hover { transform: translateY(-1px); box-shadow: 0 0 15px rgba(168, 85, 247, 0.5); }
+
+        /* SOUND BUTTON */
+        .btn-sound {
+            background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+            padding: 5px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 0.8rem;
+        }
+        .btn-sound.active { border-color: var(--accent-green); color: var(--accent-green); background: var(--glow-green); }
+
+        /* KPI CARDS */
+        .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        
+        .stat-card {
+            background: var(--bg-card); border: 1px solid var(--border);
+            padding: 15px 20px; border-radius: 8px; position: relative;
+        }
+        .stat-label { color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; display: block; }
+        .stat-value { font-size: 1.6rem; font-weight: 700; }
+        .stat-sub { font-size: 0.75rem; margin-top: 5px; opacity: 0.7; }
+        
+        /* TERMINAL FEED */
+        .scanner-feed {
+            font-size: 0.8rem; color: var(--text-muted); background: #000;
+            padding: 10px; border: 1px solid var(--border); border-left: 3px solid var(--accent-blue);
+            margin-bottom: 25px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* TABLES */
+        .panel { 
+            background: var(--bg-card); border: 1px solid var(--border); 
+            border-radius: 8px; margin-bottom: 25px; overflow: hidden; 
+        }
+        .panel-header {
+            padding: 12px 20px; border-bottom: 1px solid var(--border);
+            background: rgba(255,255,255,0.02);
+            font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        th { text-align: left; padding: 12px 20px; color: var(--text-muted); font-weight: normal; border-bottom: 1px solid var(--border); }
+        td { padding: 12px 20px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+        /* UTILS */
+        .text-green { color: var(--accent-green); }
+        .text-red { color: var(--accent-red); }
+        .text-blue { color: var(--accent-blue); }
+        .text-yellow { color: var(--accent-yellow); }
+        
+        .badge { padding: 3px 6px; border-radius: 3px; font-size: 0.65rem; font-weight: bold; text-transform: uppercase; }
+        .badge-long { background: var(--glow-green); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.3); }
+        .badge-short { background: var(--glow-red); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.3); }
+        
+        .strat-tag { font-size: 0.65rem; color: var(--text-muted); background: #1f1f22; padding: 2px 5px; border-radius: 3px; border: 1px solid #333; margin-top: 4px; display: inline-block; }
+
+        .sparkline { width: 80px; height: 25px; overflow: visible; }
+        .sparkline path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+        .sparkline circle { fill: currentColor; }
+
+        .empty { padding: 30px; text-align: center; color: var(--text-muted); font-style: italic; }
+
+        /* MODAL AI */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 1000; backdrop-filter: blur(5px);
+            align-items: center; justify-content: center;
+        }
+        .modal-box {
+            background: #18181b; border: 1px solid var(--accent-purple);
+            width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto;
+            border-radius: 12px; box-shadow: 0 0 40px rgba(168, 85, 247, 0.2);
+            animation: slideUp 0.3s ease;
+        }
+        .modal-header {
+            background: rgba(168, 85, 247, 0.1); padding: 15px 20px;
+            border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-content { padding: 25px; line-height: 1.6; font-family: sans-serif; color: #e4e4e7; font-size: 0.95rem; }
+        .close-btn { background: none; border: none; color: #fff; font-size: 1.5rem; cursor: pointer; }
+
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        /* Mobile */
+        @media (max-width: 768px) {
+            header { flex-direction: column; align-items: flex-start; }
+            .control-bar { width: 100%; justify-content: space-between; box-sizing: border-box; }
+            .grid-stats { grid-template-columns: 1fr; }
+            table { font-size: 0.7rem; }
+            th, td { padding: 8px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1><span class="logo-icon">⚡</span> Gemini Terminal <span style="font-size:0.5em; opacity:0.5; margin-left:10px">v16.0 CLOUD</span></h1>
+            
+            <div class="control-bar">
+                <!-- SELETOR DE ALAVANCAGEM -->
+                <div class="lev-group">
+                    <label style="font-size:0.75rem; color:#aaa">LEV:</label>
+                    <select id="selAlavancagem" class="lev-select">
+                        <option value="1">1x</option>
+                        <option value="2">2x</option>
+                        <option value="5">5x</option>
+                        <option value="10">10x</option>
+                        <option value="20">20x</option>
+                        <option value="50">50x</option>
+                    </select>
+                    <button class="btn-apply" onclick="salvarConfig()">SET</button>
+                    <span id="displayLev" class="lev-badge">1x</span>
+                </div>
+
+                <!-- BOTÃO AI -->
+                <button class="btn-ai" onclick="pedirAnaliseIA()">
+                    <span>✨</span> AI Analysis
+                </button>
+
+                <!-- BOTÃO SOM -->
+                <button id="btnSound" class="btn-sound" onclick="toggleSound()">
+                    <span>🔇</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD FINANCEIRO -->
+        <div class="grid-stats">
+            <div class="stat-card">
+                <span class="stat-label">Available Balance</span>
+                <div id="saldoDisponivel" class="stat-value text-green">$0.00</div>
+                <div id="equityTotal" class="stat-sub">Equity: $0.00</div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">Realized PnL</span>
+                <div id="totalPnl" class="stat-value text-muted">$0.00</div>
+                <div class="stat-sub">Session Profit</div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">Margin Used</span>
+                <div id="totalInvestido" class="stat-value text-yellow">$0.00</div>
+                <div id="ativosCount" class="stat-sub">0 Active Positions</div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">Win Rate</span>
+                <div id="winRate" class="stat-value">--%</div>
+                <div class="stat-sub">Based on history</div>
+            </div>
+        </div>
+
+        <div class="scanner-feed" id="scannerStatus">> Initializing neural link...</div>
+
+        <!-- ACTIVE TRADES -->
+        <div class="panel">
+            <div class="panel-header">📡 Live Positions</div>
+            <div style="overflow-x:auto;">
+                <table id="tabelaPosicoes">
+                    <thead>
+                        <tr>
+                            <th width="15%">Asset</th>
+                            <th width="8%">Side</th>
+                            <th width="10%">Time</th>
+                            <th width="12%">Trend</th>
+                            <th width="10%">Entry</th>
+                            <th width="10%">Margin ($)</th>
+                            <th width="10%">PnL ($)</th>
+                            <th width="8%">ROI %</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="semPosicoes" class="empty">Scanning market for high-probability setups...</div>
+        </div>
+
+        <!-- TRADE HISTORY -->
+        <div class="panel">
+            <div class="panel-header">📑 Execution History</div>
+            <div style="overflow-x:auto;">
+                <table id="tabelaHistorico">
+                    <thead>
+                        <tr>
+                            <th>Asset</th>
+                            <th>Side</th>
+                            <th>Entry</th>
+                            <th>Exit</th>
+                            <th>Strategy</th>
+                            <th>Reason</th>
+                            <th>PnL ($)</th>
+                            <th>ROI (%)</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="semHistorico" class="empty">No trades executed in this session.</div>
+        </div>
+    </div>
+
+    <!-- MODAL AI -->
+    <div id="modalAI" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2 style="margin:0; font-size:1.1rem; color:var(--accent-purple)">🧠 Gemini Quant Analysis</h2>
+                <button class="close-btn" onclick="fecharModal()">&times;</button>
+            </div>
+            <div id="conteudoIA" class="modal-content">
+                Initializing AI connection...
+            </div>
+        </div>
+    </div>
+
+    <audio id="audioAlert" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+
+    <script>
+        // URL RELATIVA PARA CLOUD (Funciona no Render e Localhost)
+        const API_URL = '/status';
+        const CONFIG_URL = '/config/alavancagem';
+        const AI_URL = '/analise-ia';
+        
+        let soundEnabled = false;
+        let lastTradeCount = 0;
+        const audioEl = document.getElementById('audioAlert');
+        audioEl.volume = 0.5;
+
+        // CONTROLES DE INTERFACE
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btnSound');
+            if(soundEnabled) {
+                btn.innerHTML = "<span>🔊</span>";
+                btn.classList.add('active');
+                audioEl.play().catch(e => alert("Clique na página para ativar o som!"));
+            } else {
+                btn.innerHTML = "<span>🔇</span>";
+                btn.classList.remove('active');
+            }
+        }
+
+        function fecharModal() {
+            document.getElementById('modalAI').style.display = 'none';
+        }
+
+        // COMUNICAÇÃO COM BACKEND
+        async function salvarConfig() {
+            const valor = document.getElementById('selAlavancagem').value;
+            try {
+                const res = await fetch(CONFIG_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ valor: valor })
+                });
+                const data = await res.json();
+                if(data.success) {
+                    alert(`Alavancagem definida para ${data.nova}x`);
+                    document.getElementById('displayLev').innerText = `${data.nova}x`;
+                }
+            } catch (e) { alert("Erro ao salvar config (Verifique a conexão)."); }
+        }
+
+        async function pedirAnaliseIA() {
+            const modal = document.getElementById('modalAI');
+            const conteudo = document.getElementById('conteudoIA');
+            modal.style.display = 'flex';
+            conteudo.innerHTML = '<div style="text-align:center; padding:20px;">🤖 Processando dados neurais...<br><small>Aguarde, conectando ao Google Gemini...</small></div>';
+
+            try {
+                const res = await fetch(AI_URL);
+                const data = await res.json();
+                conteudo.innerHTML = data.analise;
+            } catch (e) {
+                conteudo.innerText = "Erro ao conectar com a IA. Tente novamente mais tarde.";
+            }
+        }
+
+        // GRÁFICOS
+        function gerarSparkline(dados, cor) {
+            if (!dados || dados.length < 2) return '<span style="color:#333">--</span>';
+            const min = Math.min(...dados);
+            const max = Math.max(...dados);
+            const range = max - min || 0.0001; 
+            const w = 80; const h = 25;
+            let d = `M 0 ${h - ((dados[0] - min) / range * h)}`;
+            const step = w / (dados.length - 1);
+            let lastX = 0; let lastY = 0;
+            for (let i = 1; i < dados.length; i++) {
+                lastX = i * step;
+                lastY = h - ((dados[i] - min) / range * h);
+                d += ` L ${lastX} ${lastY}`;
+            }
+            return `<svg class="sparkline" viewBox="0 0 80 25" style="color:${cor}"><path d="${d}" stroke="currentColor" fill="none" /><circle cx="${lastX}" cy="${lastY}" r="2" /></svg>`;
+        }
+
+        // LOOP PRINCIPAL
+        async function atualizarPainel() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                const c = data.carteira;
+
+                // Sync Alavancagem Display
+                if(data.config) {
+                    document.getElementById('displayLev').innerText = `${data.config.alavancagem}x`;
+                    document.getElementById('selAlavancagem').value = data.config.alavancagem;
+                }
+
+                // Cálculos Financeiros (Corrigido)
+                let totalInvestido = 0;
+                let totalLucroFlutuante = 0;
+                
+                c.posicoes.forEach(p => {
+                    totalInvestido += p.margem; // Margem Real
+                    totalLucroFlutuante += parseFloat(p.pnl);
+                });
+
+                const saldoTotal = c.saldo; // Saldo da conta (inclui lucro de fechados)
+                const saldoDisponivel = saldoTotal - totalInvestido;
+                const equity = saldoTotal + totalLucroFlutuante;
+
+                // Atualizar UI
+                document.getElementById('scannerStatus').innerText = "> " + data.scanner;
+
+                const elDisp = document.getElementById('saldoDisponivel');
+                elDisp.innerText = `$${saldoDisponivel.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+                elDisp.className = "stat-value " + (saldoDisponivel > 0 ? "text-green" : "text-red");
+                
+                document.getElementById('equityTotal').innerText = `Equity: $${equity.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+                document.getElementById('totalInvestido').innerText = `$${totalInvestido.toLocaleString('en-US', {minimumFractionDigits: 2})}`;
+                document.getElementById('ativosCount').innerText = `${c.posicoes.length} Active Positions`;
+
+                // Som
+                if (c.posicoes.length > lastTradeCount) {
+                    if(soundEnabled) { audioEl.currentTime = 0; audioEl.play().catch(e=>{}); }
+                }
+                lastTradeCount = c.posicoes.length;
+
+                // Tabela Posições
+                const tbodyPos = document.querySelector('#tabelaPosicoes tbody');
+                tbodyPos.innerHTML = ''; 
+
+                if (c.posicoes.length > 0) {
+                    document.getElementById('semPosicoes').style.display = 'none';
+                    c.posicoes.forEach(p => {
+                        const pnlVal = parseFloat(p.pnl);
+                        const isProfit = pnlVal >= 0;
+                        const cor = isProfit ? '#22c55e' : '#ef4444'; 
+                        
+                        // ROI baseado na Margem
+                        const roi = p.margem > 0 ? (pnlVal / p.margem) * 100 : 0;
+
+                        const row = `<tr>
+                            <td>
+                                <strong>${p.symbol}</strong><br>
+                                <span class="strat-tag">${p.estrategia}</span>
+                                <span class="strat-tag" style="color:#eab308">${p.alavancagem}x</span>
+                            </td>
+                            <td><span class="badge ${p.tipo === 'SHORT' ? 'badge-short' : 'badge-long'}">${p.tipo}</span></td>
+                            <td>${p.horario}</td>
+                            <td>${gerarSparkline(p.history, cor)}</td>
+                            <td>$${parseFloat(p.entrada).toFixed(4)}</td>
+                            <td style="color:#eab308">$${p.margem.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+                            <td style="color:${cor}; font-weight:bold;">${pnlVal >= 0 ? '+' : ''}$${pnlVal.toFixed(2)}</td>
+                            <td style="color:${cor}">${roi >= 0 ? '+' : ''}${roi.toFixed(2)}%</td>
+                        </tr>`;
+                        tbodyPos.innerHTML += row;
+                    });
+                } else {
+                    document.getElementById('semPosicoes').style.display = 'block';
+                }
+
+                // Tabela Histórico
+                const tbodyHist = document.querySelector('#tabelaHistorico tbody');
+                tbodyHist.innerHTML = ''; 
+                let totalPnL = 0;
+                let wins = 0; let loss = 0;
+
+                if (c.historicoTrades.length > 0) {
+                    document.getElementById('semHistorico').style.display = 'none';
+                    c.historicoTrades.slice().reverse().forEach(t => {
+                        const lucroVal = parseFloat(t.lucro);
+                        const roiVal = t.roi ? parseFloat(t.roi) : 0;
+                        totalPnL += lucroVal;
+                        if(lucroVal >= 0) wins++; else loss++;
+
+                        const corClass = lucroVal >= 0 ? 'text-green' : 'text-red';
+                        const badgeClass = t.tipo === 'SHORT' ? 'badge-short' : 'badge-long';
+
+                        const row = `<tr>
+                            <td><strong>${t.symbol}</strong> <span style="font-size:0.7em; color:#666">${t.alavancagem || 1}x</span></td>
+                            <td><span class="badge ${badgeClass}">${t.tipo || 'N/A'}</span></td>
+                            <td>${t.entradaTime || '--'}</td>
+                            <td>${t.saidaTime || '--'}</td>
+                            <td><span class="strat-tag">${t.estrategia}</span></td>
+                            <td style="font-size:0.75em; text-transform:uppercase;">${t.motivo}</td>
+                            <td class="${corClass}" style="font-weight:bold;">${lucroVal >= 0 ? '+' : ''}$${lucroVal.toFixed(2)}</td>
+                            <td class="${corClass}">${roiVal >= 0 ? '+' : ''}${roiVal.toFixed(2)}%</td>
+                        </tr>`;
+                        tbodyHist.innerHTML += row;
+                    });
+                } else {
+                    document.getElementById('semHistorico').style.display = 'block';
+                }
+
+                document.getElementById('totalPnl').innerText = (totalPnL >= 0 ? "+" : "") + `$${totalPnL.toFixed(2)}`;
+                document.getElementById('totalPnl').className = "stat-value " + (totalPnL >= 0 ? 'text-green' : 'text-red');
+                
+                const totalTrades = wins + loss;
+                const winRateVal = totalTrades > 0 ? ((wins / totalTrades) * 100).toFixed(0) : 0;
+                document.getElementById('winRate').innerText = `${winRateVal}%`;
+
+            } catch (e) { 
+                console.error(e);
+                // Não mostra erro visual para não poluir se for delay de rede
+            }
+        }
+
+        setInterval(atualizarPainel, 1500); 
+        atualizarPainel();
+    </script>
+</body>
+</html>
