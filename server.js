@@ -55,38 +55,78 @@ const binance = new ccxt.binance({
 });
 
 // =========================================================
-// 🛡️ SCANNER BLINDADO (API NATIVA)
+// 🛡️ SCANNER HÍBRIDO (COM SUPER LISTA DE 150 PARES)
 // =========================================================
 async function obterMelhoresPares() {
-    try {
-        // 1. Filtra moedas ATIVAS e PERPÉTUAS
-        const infoRes = await fetch('https://fapi.binance.com/fapi/v1/exchangeInfo');
-        if (!infoRes.ok) throw new Error("Erro ExchangeInfo");
-        const info = await infoRes.json();
+    // Tenta rotação de IPs para buscar a lista dinâmica
+    const endpoints = [
+        'https://fapi.binance.com', 
+        'https://fapi1.binance.com', 
+        'https://fapi2.binance.com', 
+        'https://fapi3.binance.com'
+    ];
 
-        const moedasAtivas = new Set(
-            info.symbols
-                .filter(s => s.status === 'TRADING' && s.contractType === 'PERPETUAL' && s.quoteAsset === 'USDT')
-                .map(s => s.symbol)
-        );
+    for (const baseUrl of endpoints) {
+        try {
+            const infoRes = await fetch(`${baseUrl}/fapi/v1/exchangeInfo`, { signal: AbortSignal.timeout(5000) });
+            if (!infoRes.ok) throw new Error("Status " + infoRes.status);
+            const info = await infoRes.json();
 
-        // 2. Baixa Volumes
-        const tickerRes = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
-        if (!tickerRes.ok) throw new Error("Erro Ticker");
-        const tickers = await tickerRes.json();
+            const moedasAtivas = new Set(
+                info.symbols
+                    .filter(s => s.status === 'TRADING' && s.contractType === 'PERPETUAL' && s.quoteAsset === 'USDT')
+                    .map(s => s.symbol)
+            );
 
-        // 3. Cruza dados e ordena
-        const paresOrdenados = tickers
-            .filter(t => moedasAtivas.has(t.symbol))
-            .sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume));
+            const tickerRes = await fetch(`${baseUrl}/fapi/v1/ticker/24hr`, { signal: AbortSignal.timeout(5000) });
+            if (!tickerRes.ok) throw new Error("Status " + tickerRes.status);
+            const tickers = await tickerRes.json();
 
-        return paresOrdenados.slice(0, TOP_PARES_VOLUME).map(t => t.symbol.replace(/USDT$/, '/USDT'));
+            const paresOrdenados = tickers
+                .filter(t => moedasAtivas.has(t.symbol))
+                .sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume));
 
-    } catch (e) {
-        console.error("⚠️ Erro Scanner Cloud:", e.message);
-        // Lista de emergência
-        return ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'XRP/USDT', 'BNB/USDT', 'DOGE/USDT', 'PEPE/USDT', 'ADA/USDT', 'AVAX/USDT', 'WIF/USDT'];
+            return paresOrdenados.slice(0, TOP_PARES_VOLUME).map(t => t.symbol.replace(/USDT$/, '/USDT'));
+
+        } catch (e) {
+            // Falhou neste IP, tenta o próximo...
+        }
     }
+
+    console.error("❌ CLOUD BLOCK: Usando SUPER LISTA DE 150 PARES.");
+    
+    // --- FALLBACK: TOP 150 PARES MAIS RELEVANTES DA BINANCE FUTURES ---
+    return [
+        // GIGANTES & L1
+        'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BNB/USDT', 'XRP/USDT', 'DOGE/USDT', 'ADA/USDT', 'AVAX/USDT', 'TRX/USDT', 'LINK/USDT',
+        'DOT/USDT', 'MATIC/USDT', 'LTC/USDT', 'BCH/USDT', 'NEAR/USDT', 'UNI/USDT', 'APT/USDT', 'SUI/USDT', 'ETC/USDT', 'FIL/USDT',
+        'ATOM/USDT', 'ARB/USDT', 'OP/USDT', 'INJ/USDT', 'RNDR/USDT', 'FET/USDT', 'GRT/USDT', 'IMX/USDT', 'STX/USDT', 'KAS/USDT',
+        
+        // MEMES (Alta Volatilidade = Bom para Robô)
+        'PEPE/USDT', 'SHIB/USDT', 'WIF/USDT', 'FLOKI/USDT', 'BONK/USDT', 'BOME/USDT', 'MEME/USDT', 'PEOPLE/USDT', 'DOGS/USDT', 'TURBO/USDT',
+        '1000SATS/USDT', 'ORDI/USDT', '1000RATS/USDT', 'NOT/USDT', 'MEW/USDT', 'BRETT/USDT', 'POPCAT/USDT', 'MYRO/USDT',
+        
+        // DEFI & DEX
+        'AAVE/USDT', 'MKR/USDT', 'SNX/USDT', 'CRV/USDT', 'COMP/USDT', 'DYDX/USDT', 'LDO/USDT', 'JUP/USDT', 'ENA/USDT', 'PENDLE/USDT',
+        'GMX/USDT', 'CAKE/USDT', 'RUNE/USDT', 'FXS/USDT', 'ENS/USDT', '1INCH/USDT', 'CVX/USDT', 'YFI/USDT', 'BAL/USDT', 'SUSHI/USDT',
+        
+        // AI & DATA
+        'WLD/USDT', 'AR/USDT', 'ARKM/USDT', 'AI/USDT', 'NFP/USDT', 'OCEAN/USDT', 'AGIX/USDT', 'NMR/USDT', 'IQ/USDT', 'PHB/USDT',
+        
+        // GAMING & METAVERSE
+        'AXS/USDT', 'SAND/USDT', 'MANA/USDT', 'GALA/USDT', 'ENJ/USDT', 'ILV/USDT', 'PIXEL/USDT', 'PORTAL/USDT', 'XAI/USDT', 'GMT/USDT',
+        'YGG/USDT', 'APE/USDT', 'ALICE/USDT', 'MAGIC/USDT', 'HIGH/USDT', 'BNX/USDT', 'DAR/USDT', 'SLP/USDT',
+        
+        // CAMADA 2 & INFRA
+        'TIA/USDT', 'SEI/USDT', 'STRK/USDT', 'ZK/USDT', 'BLAST/USDT', 'MANTA/USDT', 'ALT/USDT', 'DYM/USDT', 'ZRO/USDT', 'IO/USDT',
+        'PYTH/USDT', 'ONDO/USDT', 'CELO/USDT', 'ROSE/USDT', 'IOTX/USDT', 'SKL/USDT', 'ZIL/USDT', 'HBAR/USDT', 'ALGO/USDT', 'EGLD/USDT',
+        
+        // CLÁSSICOS & MID CAPS
+        'EOS/USDT', 'NEO/USDT', 'IOTA/USDT', 'ZEC/USDT', 'DASH/USDT', 'XTZ/USDT', 'XLM/USDT', 'VET/USDT', 'THETA/USDT', 'CHZ/USDT',
+        'KAVA/USDT', 'MINA/USDT', 'FLOW/USDT', 'QNT/USDT', 'KLAY/USDT', 'CFX/USDT', 'MASK/USDT', 'ACH/USDT', 'ID/USDT', 'GLM/USDT',
+        'LPT/USDT', 'ANKR/USDT', 'BAT/USDT', 'QTUM/USDT', 'RVN/USDT', 'HOT/USDT', 'ONE/USDT', 'KSM/USDT', 'GLMR/USDT', 'MOVR/USDT',
+        'SCRT/USDT', 'BAND/USDT', 'LINA/USDT', 'BEL/USDT', 'ARPA/USDT', 'CTK/USDT', 'DENT/USDT', 'KEY/USDT', 'HIFI/USDT', 'TRB/USDT'
+    ];
 }
 
 // =========================================================
@@ -343,3 +383,4 @@ setInterval(cicloScanner, 10000);
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => console.log(`🔥 SERVER CLOUD ONLINE NA PORTA ${PORT}`));
+
